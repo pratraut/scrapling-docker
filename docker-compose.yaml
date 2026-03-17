@@ -1,0 +1,42 @@
+version: "3.9"
+
+services:
+  scrapling-proxy:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: scrapling-proxy:latest
+    container_name: scrapling-proxy
+    restart: unless-stopped
+
+    # ── Port mapping ─────────────────────────────────────────
+    # Change the left-hand port to expose on a different host port
+    ports:
+      - "8080:8080"
+
+    environment:
+      HOST: "0.0.0.0"
+      PORT: "8080"
+
+    # ── Shared memory ────────────────────────────────────────
+    # Chromium/Firefox crash without at least 256 MB of /dev/shm
+    shm_size: "512mb"
+
+    # ── Security ─────────────────────────────────────────────
+    # Required for browser sandbox to work inside Docker
+    security_opt:
+      - seccomp:unconfined
+
+    # ── Health check ─────────────────────────────────────────
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s   # give browsers time to initialise
+
+    # ── Resource limits ──────────────────────────────────────
+    deploy:
+      resources:
+        limits:
+          memory: 2g        # headless browsers are memory-hungry
