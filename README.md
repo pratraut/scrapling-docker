@@ -36,37 +36,77 @@ docker run -p 8080:8080 --shm-size=512m --security-opt seccomp=unconfined scrapl
 
 ## API
 
-### `GET /fetch?url=<URL>`
+All endpoints return JSON. The `/fetch` endpoint always responds with this shape regardless of outcome:
+
+```json
+{ "status": <http_status_code>, "response": "<html or error message>" }
+```
+
+---
+
+### `POST /fetch`
 
 Fetch the HTML content of any URL, bypassing Cloudflare.
 
-| Parameter | Type | Default | Description |
+**Request body (JSON):**
+
+| Field | Type | Default | Description |
 |---|---|---|---|
-| `url` | string | **required** | Target URL (must start with `http://` or `https://`) |
+| `url` | string | **required** | Target URL (`http://` or `https://`) |
 | `headless` | bool | `true` | Run browser headlessly |
 | `solve_cloudflare` | bool | `true` | Attempt Cloudflare challenge solving |
 | `network_idle` | bool | `true` | Wait for network idle before returning |
 | `timeout` | int | `30000` | Timeout in milliseconds |
 
+**Success response (`200`):**
+
+```json
+{
+  "status": 200,
+  "response": "<!DOCTYPE html><html>...</html>"
+}
+```
+
+**Error responses:**
+
+```json
+{ "status": 502, "response": "Failed to retrieve page content." }
+{ "status": 500, "response": "Failed to fetch URL: <error detail>" }
+```
+
 **Example requests:**
 
 ```bash
-# Simple fetch
-curl "http://localhost:8080/fetch?url=https://example.com"
+# Minimal — just the URL
+curl -X POST http://localhost:8080/fetch \
+  -H "Content-Type: application/json" \
+  -d '{"url": "https://example.com"}'
 
 # Cloudflare-protected site
-curl "http://localhost:8080/fetch?url=https://nopecha.com/demo/cloudflare"
+curl -X POST http://localhost:8080/fetch \
+  -H "Content-Type: application/json" \
+  -d '{"url": "https://nopecha.com/demo/cloudflare"}'
 
-# URL with special characters (URL-encode the target URL)
-curl "http://localhost:8080/fetch?url=https%3A%2F%2Fexample.com%2Fpath%3Fq%3D1"
-
-# Disable network_idle for faster (but potentially incomplete) fetches
-curl "http://localhost:8080/fetch?url=https://example.com&network_idle=false"
+# All options explicit
+curl -X POST http://localhost:8080/fetch \
+  -H "Content-Type: application/json" \
+  -d '{
+    "url": "https://example.com",
+    "headless": true,
+    "solve_cloudflare": true,
+    "network_idle": false,
+    "timeout": 15000
+  }'
 ```
+
+---
 
 ### `GET /health`
 
-Returns `{"status": "ok"}` — useful for load balancer health checks.
+```bash
+curl http://localhost:8080/health
+# {"status": "ok"}
+```
 
 ### `GET /`
 
@@ -97,3 +137,4 @@ docker run -p 9000:8080 --shm-size=512m --security-opt seccomp=unconfined scrapl
 - Each request spins up a headless browser instance; expect **5–15 seconds** per request depending on the site.
 - Allocate **at least 2 GB RAM** to the container for stable browser operation.
 - The service runs **2 Uvicorn workers** by default; concurrent requests each spin up their own browser tab.
+- Interactive API docs (Swagger UI) are available at `http://localhost:8080/docs` once the container is running.
