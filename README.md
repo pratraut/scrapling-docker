@@ -27,7 +27,7 @@ docker compose up --build
 
 ```bash
 docker build -t scrapling-proxy .
-docker run -p 8080:8080 --shm-size=512m --security-opt seccomp=unconfined scrapling-proxy
+docker run -p 8191:8080 --shm-size=512m --security-opt seccomp=unconfined scrapling-proxy
 ```
 
 > **Important:** `--shm-size` and `--security-opt seccomp=unconfined` are required for the headless browser to work correctly.
@@ -78,17 +78,17 @@ Fetch the HTML content of any URL, bypassing Cloudflare.
 
 ```bash
 # Minimal — just the URL
-curl -X POST http://localhost:8080/fetch \
+curl -X POST http://localhost:8191/fetch \
   -H "Content-Type: application/json" \
   -d '{"url": "https://example.com"}'
 
 # Cloudflare-protected site
-curl -X POST http://localhost:8080/fetch \
+curl -X POST http://localhost:8191/fetch \
   -H "Content-Type: application/json" \
   -d '{"url": "https://nopecha.com/demo/cloudflare"}'
 
 # All options explicit
-curl -X POST http://localhost:8080/fetch \
+curl -X POST http://localhost:8191/fetch \
   -H "Content-Type: application/json" \
   -d '{
     "url": "https://example.com",
@@ -104,7 +104,7 @@ curl -X POST http://localhost:8080/fetch \
 ### `GET /health`
 
 ```bash
-curl http://localhost:8080/health
+curl http://localhost:8191/health
 # {"status": "ok"}
 ```
 
@@ -137,4 +137,4 @@ docker run -p 9000:8080 --shm-size=512m --security-opt seccomp=unconfined scrapl
 - Each request spins up a headless browser instance; expect **5–15 seconds** per request depending on the site.
 - Allocate **at least 2 GB RAM** to the container for stable browser operation.
 - The service runs **2 Uvicorn workers** by default; concurrent requests each spin up their own browser tab.
-- Interactive API docs (Swagger UI) are available at `http://localhost:8080/docs` once the container is running.
+- Interactive API docs (Swagger UI) are available at `http://localhost:8191/docs` once the container is running.
